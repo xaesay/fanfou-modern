@@ -2,15 +2,23 @@
 
 为 <https://fanfou.com/> 做的一套 Stylus 外观增强，给老饭否换一套现代屏幕的浏览体验。
 
-**安装**：先装好 [Stylus](https://add0x89.github.io/stylus/) 扩展，再点 → [安装 fanfou-modern.user.css](https://github.com/xaesay/fanfou-modern/raw/main/fanfou-modern.user.css)（或下载 `fanfou-modern.user.css` 拖进 Stylus 窗口 / 用 Stylus「导入」功能导入）。装好后在 Stylus 的「管理」里切换主题和字体。
+**安装**：先装好 [Stylus](https://add0x89.github.io/stylus/) 扩展，然后二选一：
+
+- **推荐**：打开安装页 <https://userstyles.world/style/32216>，点 **Install**，Stylus 会自动接管安装与后续更新；
+- **备用**：直接点 [安装 fanfou-modern.user.css](https://github.com/xaesay/fanfou-modern/raw/main/fanfou-modern.user.css)（或下载 `fanfou-modern.user.css` 拖进 Stylus 窗口 / 用 Stylus「导入」功能导入）。
+
+装好后刷新 <https://fanfou.com/> 即生效，可在 Stylus 的「管理」里切换主题和字体。
 
 > 所有配置都只存在你自己浏览器的 Stylus 设置里，不上传任何数据，也不需要账号。
+
+![分享卡片：安装方法与链接](share.png)
 
 ![功能预览](preview.png)
 
 | 文件 | 作用 |
 | --- | --- |
 | `fanfou-modern.user.css` | Stylus 样式本体（安装只需这一个文件）：宽窄屏自适应布局、浅色/深色/跟随系统主题、系统字体/思源黑体/思源宋体切换、相册页重写、灯箱修正 |
+| `share.png` | 分享卡片：功能亮点、安装三步与安装页 / GitHub 二维码 |
 | `preview.png` | 功能预览图（v2.1.0 版面） |
 | `LICENSE` | MIT |
 
@@ -25,7 +33,7 @@
 ### 1. 安装 Stylus 样式（必需）
 
 1. 浏览器安装 [Stylus](https://add0x89.github.io/stylus/) 扩展（Chrome / Edge / Firefox 均可）。
-2. 点击上面的[安装链接](https://github.com/xaesay/fanfou-modern/raw/main/fanfou-modern.user.css)（或下载 `fanfou-modern.user.css` 拖进 Stylus 窗口 / 用 Stylus「导入」功能导入）。
+2. 打开安装页 <https://userstyles.world/style/32216> 点 **Install**（或点击上面的 [GitHub 安装链接](https://github.com/xaesay/fanfou-modern/raw/main/fanfou-modern.user.css)；也可以下载 `fanfou-modern.user.css` 拖进 Stylus 窗口 / 用 Stylus「导入」功能导入）。
 3. 保存后打开或刷新 <https://fanfou.com/>，样式自动生效（只匹配 `fanfou.com`）。
 4. 切换主题或字体：Stylus「管理」→ 本样式 → **设置**（齿轮/变量面板），有两个下拉项，改完自动重新编译、刷新页面即可：
    - **主题色调** `ff-theme`：跟随系统（默认）/ 浅色调 / 深色调；

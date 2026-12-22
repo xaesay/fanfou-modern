@@ -5,6 +5,9 @@
 @description    为饭否网页版提供现代屏幕适配：宽窄屏自适应布局；浅色/深色/跟随系统主题；系统字体 / 思源黑体 / 思源宋体切换；相册页重写；灯箱与大图查看修正。
 @author         xiaoba
 @license        MIT
+@homepageURL    https://github.com/xaesay/fanfou-modern
+@supportURL     https://github.com/xaesay/fanfou-modern/issues
+@updateURL      https://raw.githubusercontent.com/xaesay/fanfou-modern/main/fanfou-modern.user.css
 @preprocessor   stylus
 
 @var select ff-theme "主题色调" { "auto:跟随系统（自动）*": "auto", "light:浅色调": "light", "dark:深色调": "dark" }

@@ -1,0 +1,1669 @@
+/* ==UserStyle==
+@name           饭否 · 现代屏自适应（明暗主题 / 字体切换 / 相册重写）
+@namespace      fanfou.modern.adaptive
+@version        2.1.2
+@description    为饭否网页版提供现代屏幕适配：宽窄屏自适应布局；浅色/深色/跟随系统主题；系统字体 / 思源黑体 / 思源宋体切换；相册页重写；灯箱与大图查看修正。
+@author         xiaoba
+@license        MIT
+@preprocessor   stylus
+
+@var select ff-theme "主题色调" { "auto:跟随系统（自动）*": "auto", "light:浅色调": "light", "dark:深色调": "dark" }
+@var select ff-font  "正文字体" { "system:系统默认（无衬线）*": "system", "hans:思源黑体": "hans", "hserif:思源宋体": "hserif" }
+==/UserStyle== */
+
+/*
+ * ============================================================================
+ * 饭否 · 现代屏自适应（Fanfou Modern v2.1.2）
+ * ----------------------------------------------------------------------------
+ * 一、自适应布局
+ *   - 去掉官方固定的 775px 容器 / 500px 主栏，改为「主栏自适应 + 侧栏固定」的
+ *     CSS Grid 布局；宽屏舒展、窄屏自动折叠为单栏并让侧栏落到时间线下方。
+ *   - 顶栏与导航自动换行；侧栏在宽屏下吸顶滚动，窄屏下恢复普通文档流。
+ *   - 首页发消息输入框（#phupdate）宽度 100% 随主栏自适应。
+ *   - 侧栏「我关注的人 / 关注我的人 / 消息」三项统计等分排列，标签不再折行。
+ *   - 每条消息的「回复 / 收藏 / 转发 / 删除」贴在消息底部右侧，与「时间 · 来源」
+ *     那一行平行；窄屏时自动落到时间行下方独立一行。
+ *
+ * 二、主题色调（Stylus 设置里切换 ff-theme）
+ *   - 跟随系统（默认）：自动跟随操作系统的浅色 / 深色偏好
+ *   - 浅色调 / 深色调：手动固定
+ *   - 深色下保留 logo 原本的青色字与白色描边（不再整体反白成一片），边缘清晰。
+ *
+ * 三、字体切换（Stylus 设置里切换 ff-font）
+ *   - 系统默认 / 思源黑体 / 思源宋体；选思源时优先使用本机已安装的
+ *     思源黑体（Source Han Sans SC）/ 思源宋体（Source Han Serif SC），
+ *     同时会尝试加载 Noto Sans SC / Noto Serif SC 网页字体作为补充，
+ *     都没有时回退到系统黑体 / 宋体。
+ *
+ * 四、相册页（https://fanfou.com/album/ 及 /album/用户名）
+ *   - 重写为自适应方形缩略图网格，悬停放大，配套新版分页按钮。
+ *   - 旧版圆角外壳（#body.ui-roundedbox）改为主题卡片，深色下不再露白底。
+ *
+ * 五、图片灯箱（#ZoomBox / #imgbg）
+ *   - 遮罩、灯箱、说明与加载层的层级提到最上；遮罩带毛玻璃，图片带圆角投影，
+ *     看图时不再被时间线底部的「更多」按钮压住。
+ *
+ * 六、已移除的功能：本地自定义头像（v2.0 已删除）、
+ *     随便看看瀑布流与配套油猴脚本（v2.1 已删除）。
+ */
+
+/* -------------------------------------------------------------------------- */
+/* 主题色板：浅色 / 深色两套 CSS 变量                                          */
+/* -------------------------------------------------------------------------- */
+
+ff-light-vars()
+  --ff-bg-solid #dfeef3
+  --ff-bg-img linear-gradient(180deg, #cfe5ee 0%, #e1eef1 46%, #f2eee4 100%)
+  --ff-text #22343c
+  --ff-text-body #243740
+  --ff-strong #143c53
+  --ff-muted #7c919a
+  --ff-faint #8c9da5
+  --ff-faint-2 #a2b2b9
+  --ff-heading #2e4f5a
+  --ff-heading-2 #46626d
+  --ff-accent #0a6ebd
+  --ff-accent-strong #075a9c
+  --ff-link-soft #3a7ba6
+  --ff-accent-soft rgba(10, 110, 189, 0.08)
+  --ff-accent-soft-2 rgba(10, 110, 189, 0.11)
+  --ff-accent-soft-3 rgba(10, 110, 189, 0.05)
+  --ff-accent-line rgba(10, 110, 189, 0.28)
+  --ff-accent-tint #edf4f9
+  --ff-accent-tint-2 #dcebf6
+  --ff-tag-bg rgba(10, 110, 189, 0.06)
+  --ff-tag-border rgba(10, 110, 189, 0.12)
+  --ff-card #ffffff
+  --ff-card-trans rgba(255, 255, 255, 0.74)
+  --ff-field #f8fbfc
+  --ff-field-solid #ffffff
+  --ff-surface #f3f8fb
+  --ff-surface-h #e7f2fa
+  --ff-surface-a #d9ebf7
+  --ff-submit-bg #eef5fa
+  --ff-submit-bg-h #e2eef7
+  --ff-submit-text #2b617a
+  --ff-tab-bg #eef4f7
+  --ff-tab-text #44606b
+  --ff-line #edf2f5
+  --ff-line-2 #e7eef2
+  --ff-tab-line #dbe7ec
+  --ff-border #d8e6ed
+  --ff-border-2 #c9d9df
+  --ff-border-3 #d3e0e6
+  --ff-border-h #b6d5ea
+  --ff-border-soft #e4edf1
+  --ff-row-hover #fafcfd
+  --ff-avatar-bg #e6eff3
+  --ff-nav-bg rgba(255, 255, 255, 0.82)
+  --ff-nav-border rgba(255, 255, 255, 0.95)
+  --ff-nav-text #2f5162
+  --ff-side-link #2b4a55
+  --ff-nav-shadow 0 6px 18px rgba(28, 72, 94, 0.10)
+  --ff-pill-text #1f5a78
+  --ff-shadow-card 0 12px 32px rgba(28, 74, 96, 0.10), 0 1px 2px rgba(28, 74, 96, 0.06)
+  --ff-shadow-soft 0 12px 32px rgba(28, 74, 96, 0.08), 0 1px 2px rgba(28, 74, 96, 0.05)
+  --ff-shadow-thumb 0 2px 8px rgba(24, 74, 98, 0.12)
+  --ff-shadow-btn 0 4px 12px rgba(10, 110, 189, 0.24)
+  --ff-shadow-avatar 0 0 0 1px rgba(24, 74, 98, 0.08), 0 2px 6px rgba(24, 74, 98, 0.10)
+  --ff-btn-from #2b8fd9
+  --ff-btn-to #0a6ebd
+  --ff-focus-border #7fb6dc
+  --ff-focus-ring rgba(10, 110, 189, 0.12)
+  --ff-notice-bg #fff8e1
+  --ff-notice-border #ffe9a8
+  --ff-notice-text #7a5a2b
+  --ff-notice-bg-h #fff1c4
+  --ff-notice-text-h #5e4318
+  --ff-fav #c48a12
+  --ff-danger #c0392b
+  --ff-danger-bg rgba(214, 69, 69, 0.10)
+  --ff-footer-text #4a6470
+  --ff-footer-link #3d6677
+  --ff-side-line rgba(72, 118, 96, 0.16)
+  --ff-input-placeholder #9fb2bb
+  --ff-overlay rgba(9, 16, 24, 0.80)
+  --ff-thumb-bg #eef3f6
+  --ff-thumb-hover-shadow 0 14px 30px rgba(20, 60, 80, 0.18)
+  --ff-logo-filter none
+  --ff-scroll-thumb rgba(47, 110, 140, 0.35)
+
+ff-dark-vars()
+  --ff-bg-solid #0d1721
+  --ff-bg-img linear-gradient(180deg, #0a121a 0%, #0f1c26 48%, #131a21 100%)
+  --ff-text #d7e3ea
+  --ff-text-body #cddbe4
+  --ff-strong #eef6fb
+  --ff-muted #8fa3b0
+  --ff-faint #8296a3
+  --ff-faint-2 #718694
+  --ff-heading #c6d9e5
+  --ff-heading-2 #a9c2d2
+  --ff-accent #6db7f2
+  --ff-accent-strong #93cdf8
+  --ff-link-soft #8fc6ee
+  --ff-accent-soft rgba(109, 183, 242, 0.12)
+  --ff-accent-soft-2 rgba(109, 183, 242, 0.19)
+  --ff-accent-soft-3 rgba(109, 183, 242, 0.08)
+  --ff-accent-line rgba(109, 183, 242, 0.38)
+  --ff-accent-tint rgba(109, 183, 242, 0.14)
+  --ff-accent-tint-2 rgba(109, 183, 242, 0.24)
+  --ff-tag-bg rgba(109, 183, 242, 0.10)
+  --ff-tag-border rgba(109, 183, 242, 0.22)
+  --ff-card #16222d
+  --ff-card-trans rgba(20, 32, 43, 0.82)
+  --ff-field #0f1a24
+  --ff-field-solid #121e29
+  --ff-surface #16242f
+  --ff-surface-h #1d3140
+  --ff-surface-a #24405a
+  --ff-submit-bg #1b2d3d
+  --ff-submit-bg-h #243b50
+  --ff-submit-text #a8cbe4
+  --ff-tab-bg #1a2936
+  --ff-tab-text #a7bfce
+  --ff-line #21313e
+  --ff-line-2 #263845
+  --ff-tab-line #2a3c4b
+  --ff-border #2a3d4c
+  --ff-border-2 #2c4152
+  --ff-border-3 #2a3d4c
+  --ff-border-h #405f7a
+  --ff-border-soft #253644
+  --ff-row-hover rgba(109, 183, 242, 0.055)
+  --ff-avatar-bg #223444
+  --ff-nav-bg rgba(20, 32, 43, 0.84)
+  --ff-nav-border rgba(120, 160, 190, 0.18)
+  --ff-nav-text #b9d0dd
+  --ff-side-link #b9d0dd
+  --ff-nav-shadow 0 6px 18px rgba(0, 0, 0, 0.35)
+  --ff-pill-text #a9cde6
+  --ff-shadow-card 0 12px 32px rgba(0, 0, 0, 0.38), 0 1px 2px rgba(0, 0, 0, 0.30)
+  --ff-shadow-soft 0 12px 32px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.25)
+  --ff-shadow-thumb 0 2px 8px rgba(0, 0, 0, 0.35)
+  --ff-shadow-btn 0 4px 12px rgba(0, 0, 0, 0.35)
+  --ff-shadow-avatar 0 0 0 1px rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.35)
+  --ff-btn-from #3a95d8
+  --ff-btn-to #2473ad
+  --ff-focus-border #4a8fc6
+  --ff-focus-ring rgba(109, 183, 242, 0.20)
+  --ff-notice-bg #2a2413
+  --ff-notice-border #4b3d1b
+  --ff-notice-text #e6c97a
+  --ff-notice-bg-h #342c15
+  --ff-notice-text-h #f2dc9d
+  --ff-fav #e3b34e
+  --ff-danger #f08d82
+  --ff-danger-bg rgba(240, 141, 130, 0.13)
+  --ff-footer-text #8ba0ad
+  --ff-footer-link #a8c2d2
+  --ff-side-line rgba(140, 180, 200, 0.14)
+  --ff-input-placeholder #667b89
+  --ff-overlay rgba(3, 7, 12, 0.84)
+  --ff-thumb-bg #101a24
+  --ff-thumb-hover-shadow 0 14px 30px rgba(0, 0, 0, 0.50)
+  --ff-logo-filter saturate(1.15) brightness(1.12) drop-shadow(0 0 12px rgba(60, 170, 235, 0.28))
+  --ff-scroll-thumb rgba(120, 160, 190, 0.35)
+
+/* 字体：选思源时优先加载对应的 Noto 网页字体（与思源同源，可回退到本机字体） */
+if ff-font == hans
+  @import url("https://fonts.loli.net/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap")
+else if ff-font == hserif
+  @import url("https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap")
+
+/* -------------------------------------------------------------------------- */
+/* 一、全站通用：布局、组件、主题、灯箱                                        */
+/* -------------------------------------------------------------------------- */
+
+@-moz-document url-prefix("https://fanfou.com/"), url-prefix("http://fanfou.com/")
+  body:not(.beforelogin)
+    /* ---- 主题与字体变量 -------------------------------------------------- */
+    ff-light-vars()
+    if ff-theme == dark
+      ff-dark-vars()
+    @media (prefers-color-scheme: dark)
+      if ff-theme == auto
+        ff-dark-vars()
+
+    if ff-font == hans
+      --ff-font-body "Source Han Sans SC", "Source Han Sans CN", "Noto Sans SC", "Noto Sans CJK SC", "思源黑体", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif
+    else if ff-font == hserif
+      --ff-font-body "Source Han Serif SC", "Source Han Serif CN", "Noto Serif SC", "Noto Serif CJK SC", "思源宋体", "Songti SC", "STSong", "SimSun", "Noto Serif", Georgia, "Times New Roman", serif
+    else
+      --ff-font-body -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif
+    --ff-font-mono "JetBrains Mono", "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, Monaco, "Courier New", monospace
+
+    background var(--ff-bg-solid) var(--ff-bg-img) fixed !important
+    color var(--ff-text) !important
+    color-scheme light
+    font-family var(--ff-font-body) !important
+    font-size 15px !important
+    line-height 1.7 !important
+    -webkit-font-smoothing antialiased
+    text-rendering optimizeLegibility
+    if ff-theme == dark
+      color-scheme dark
+    @media (prefers-color-scheme: dark)
+      if ff-theme == auto
+        color-scheme dark
+
+    *
+      font-family var(--ff-font-body) !important
+
+    code,
+    pre,
+    var
+      font-family var(--ff-font-mono) !important
+
+    a
+      color var(--ff-accent)
+
+    a:hover
+      background-color transparent !important
+      color var(--ff-accent) !important
+      text-decoration underline
+
+    ::selection
+      background var(--ff-accent-soft-2)
+
+    /* ---- 页面骨架 -------------------------------------------------------- */
+
+    #container
+      width auto !important
+      max-width 1280px !important
+      margin 0 auto !important
+      padding 0 28px 12px !important
+      box-sizing border-box
+
+    #header
+      display flex !important
+      flex-wrap wrap
+      align-items center
+      gap 10px 18px
+      width auto !important
+      padding 16px 2px !important
+      position relative
+
+    #header h1
+      float none !important
+      width auto !important
+      margin 0 !important
+      flex 0 0 auto
+      line-height 0
+
+    #header h1 a
+      display inline-block
+      line-height 0
+      filter var(--ff-logo-filter)
+
+    #navigation
+      float none !important
+      margin 0 0 0 auto !important
+      max-width 100%
+
+    #navigation.ui-roundedbox
+      background transparent !important
+      box-shadow none !important
+
+    #navigation .ui-roundedbox-corner
+      display block
+      position static !important
+      margin 0 !important
+      padding 0 !important
+      top auto !important
+      left auto !important
+      right auto !important
+      bottom auto !important
+      background none !important
+
+    #navigation .ui-roundedbox-content
+      position static !important
+      left auto !important
+      top auto !important
+      float none !important
+      height auto !important
+      margin 0 !important
+      padding 5px 7px !important
+      background var(--ff-nav-bg) !important
+      border 1px solid var(--ff-nav-border)
+      border-radius 999px
+      box-shadow var(--ff-nav-shadow)
+      -webkit-backdrop-filter blur(12px)
+      backdrop-filter blur(12px)
+      font-size 14px !important
+      line-height 1.5 !important
+      white-space normal !important
+
+    #navigation ul
+      float none !important
+      display flex
+      flex-wrap wrap
+      align-items center
+      gap 2px
+      list-style none
+
+    #navigation li
+      float none !important
+      margin 0
+
+    #navigation li a
+      display inline-block
+      padding 4px 12px !important
+      border-radius 999px
+      color var(--ff-nav-text) !important
+      font-weight 500
+      line-height 1.5
+      text-decoration none !important
+      white-space nowrap
+      transition background-color 0.15s ease, color 0.15s ease
+
+    #navigation li a:hover
+      background var(--ff-accent-soft-2) !important
+      color var(--ff-accent) !important
+      text-decoration none !important
+
+    #navigation li a .count
+      margin-left 3px
+
+    #columns
+      display grid !important
+      grid-template-columns minmax(0, 1fr) 300px
+      gap 22px
+      align-items start
+      width 100% !important
+      margin 0 !important
+      border-collapse separate
+      border-spacing 0
+
+    #columns > tbody,
+    #columns > tbody > tr,
+    #columns > tr
+      display contents !important
+
+    #columns:not(:has(#sidebar))
+      grid-template-columns minmax(0, 1fr) !important
+
+    #main
+      width auto !important
+      min-width 0
+      float none !important
+      box-sizing border-box
+      overflow visible !important
+      vertical-align top
+      padding 26px 32px 30px !important
+      background var(--ff-card) !important
+      border-radius 18px !important
+      box-shadow var(--ff-shadow-card)
+
+    #content
+      min-height 0 !important
+      padding 0 !important
+      border 0 !important
+      background transparent !important
+
+    #sidebar
+      width auto !important
+      box-sizing border-box
+      vertical-align top
+      padding 22px 22px 24px !important
+      background var(--ff-card-trans) !important
+      border 0 !important
+      border-radius 18px !important
+      box-shadow var(--ff-shadow-soft)
+      -webkit-backdrop-filter blur(8px)
+      backdrop-filter blur(8px)
+      position sticky !important
+      top 18px
+      max-height calc(100vh - 36px)
+      overflow-x hidden
+      overflow-y auto
+      overscroll-behavior contain
+      scrollbar-width thin
+      scrollbar-color var(--ff-scroll-thumb) transparent
+
+    /* ---- 侧栏 ------------------------------------------------------------ */
+
+    /* 去掉首页右侧的推广小卡片（如「电磁炉 / 用饭否机器人」） */
+    #goodapp
+      display none !important
+
+    #sidebar .sect
+      margin 18px 0 0 !important
+      padding 16px 0 0 !important
+      border-top 1px solid var(--ff-side-line) !important
+
+    #sidebar .sect.first-sect
+      margin-top 0 !important
+      padding-top 0 !important
+      border-top 0 !important
+
+    #sidebar h2,
+    #sidebar h3
+      margin 0 0 8px !important
+      color var(--ff-heading) !important
+      font-size 15px !important
+      font-weight 700
+      opacity 1 !important
+
+    #sidebar p
+      margin 6px 0
+
+    #sidebar a
+      text-decoration none
+
+    #sidebar a:hover
+      background transparent !important
+      color var(--ff-accent) !important
+      text-decoration underline
+
+    #sidebar textarea
+      width 100% !important
+      box-sizing border-box
+
+    /* 关注 / 粉丝 / 消息 三项统计（<ul id="user_stats">）：
+       官方给每列固定 60px 宽，正文放大到 15px 后「我关注的人」会折行，改成等分三列并禁止折行 */
+    #user_stats
+      display flex !important
+      align-items stretch
+      width auto !important
+      max-width 100% !important
+      margin 0 0 16px !important
+      padding 10px 6px !important
+      box-sizing border-box
+      overflow visible !important
+      list-style none !important
+      border 1px solid var(--ff-border-soft)
+      border-radius 12px
+      background var(--ff-field)
+
+    #user_stats::after
+      display none !important
+
+    #user_stats li
+      float none !important
+      flex 1 1 0
+      width auto !important
+      min-width 0
+      margin 0 !important
+      padding 0 6px !important
+      box-sizing border-box
+      border-left 1px solid var(--ff-side-line) !important
+      line-height 1.35 !important
+
+    #user_stats li:first-child
+      padding-left 0 !important
+      border-left 0 !important
+
+    #user_stats li:last-child
+      padding-right 0 !important
+
+    #user_stats a
+      display block !important
+      width auto !important
+      padding 0 !important
+      background transparent !important
+      color var(--ff-muted) !important
+      text-decoration none !important
+      white-space nowrap !important
+
+    #user_stats a:hover
+      background transparent !important
+      color var(--ff-muted) !important
+      text-decoration none !important
+
+    #user_stats .count
+      display block !important
+      margin 0 0 1px
+      color var(--ff-text) !important
+      font-family inherit !important
+      font-size 19px !important
+      font-weight 700
+      line-height 1.3 !important
+      letter-spacing -0.01em
+
+    #user_stats a:hover .count
+      color var(--ff-accent) !important
+
+    #user_stats .label
+      display block
+      border 0 !important
+      color var(--ff-muted) !important
+      font-size 12px !important
+      font-weight 500
+      line-height 1.4 !important
+      white-space nowrap !important
+
+    #sidebar .stabs
+      margin 0 0 14px !important
+      padding-bottom 10px !important
+      border-bottom 1px solid var(--ff-side-line) !important
+      font-size 14.5px
+
+    #sidebar .stabs h2
+      margin-left 0 !important
+
+    #sidebar .stabs li
+      margin-bottom 2px !important
+      line-height 34px !important
+
+    #sidebar .stabs li a
+      display flex
+      align-items center
+      padding 0 12px !important
+      border-radius 10px
+      color var(--ff-side-link) !important
+      font-weight 600 !important
+      line-height 34px
+      outline 0
+      transition background-color 0.15s ease, color 0.15s ease
+
+    #sidebar .stabs li a:hover
+      background var(--ff-accent-soft) !important
+      color var(--ff-accent) !important
+      text-decoration none !important
+
+    #sidebar .stabs li.current a
+      background var(--ff-accent-soft-2) !important
+      color var(--ff-accent) !important
+      text-decoration none !important
+
+    #sidebar .stabs li a .label
+      border 0 !important
+
+    #sidebar .stabs li a .count
+      margin-left auto !important
+      font-family inherit !important
+      font-size 12px
+      font-weight 600
+      opacity 0.75
+
+    #sidebar .colltab h2
+      background none !important
+      padding-right 28px
+      cursor pointer
+
+    #sidebar .colltab b
+      right 2px
+
+    #sidebar #searchr
+      position relative
+      height auto !important
+      margin 0 0 12px !important
+
+    #sidebar #searchr.current
+      background transparent !important
+
+    #sidebar #searchr form
+      position static !important
+      top auto !important
+      left auto !important
+      display flex
+      width auto !important
+      height 38px !important
+
+    #sidebar #searchr-input
+      float none !important
+      flex 1 1 auto
+      width auto !important
+      min-width 0
+      height 38px !important
+      padding 0 12px !important
+      box-sizing border-box
+      border 1px solid var(--ff-border-2) !important
+      border-right 0 !important
+      border-radius 10px 0 0 10px !important
+      background var(--ff-field-solid) !important
+      color var(--ff-text) !important
+      font-size 14px !important
+      line-height 36px !important
+      text-indent 0 !important
+      outline none
+      transition border-color 0.15s ease, box-shadow 0.15s ease
+
+    #sidebar #searchr-input::placeholder
+      color var(--ff-input-placeholder)
+
+    #sidebar #searchr-input:focus
+      border-color var(--ff-focus-border) !important
+      box-shadow 0 0 0 3px var(--ff-focus-ring)
+
+    #sidebar #searchr-submit
+      float none !important
+      flex 0 0 auto
+      width 56px !important
+      height 38px !important
+      padding 0 !important
+      box-sizing border-box
+      border 1px solid var(--ff-border-2) !important
+      border-radius 0 10px 10px 0 !important
+      background var(--ff-submit-bg) !important
+      color var(--ff-submit-text) !important
+      font-size 14px !important
+      line-height 36px !important
+      cursor pointer
+
+    #sidebar #searchr-submit:hover
+      background var(--ff-submit-bg-h) !important
+
+    #sidebar .tags
+      margin-bottom 10px
+
+    #sidebar .tags a
+      padding 3px 9px !important
+      border 1px solid var(--ff-tag-border) !important
+      border-radius 8px !important
+      background var(--ff-tag-bg) !important
+
+    #sidebar .alist li a img
+      border-radius 8px
+
+    #sidebar .tlist li.pic img
+      max-width 100%
+      height auto
+      border-radius 10px
+
+    #sidebar input[type="text"],
+    #sidebar input[type="password"],
+    #sidebar input[type="email"]
+      box-sizing border-box
+      border 1px solid var(--ff-border-2) !important
+      border-radius 10px !important
+      background var(--ff-field-solid) !important
+      color var(--ff-text) !important
+
+    /* ---- 页脚 ------------------------------------------------------------ */
+
+    #footer
+      margin 18px 0 26px !important
+
+    #footer.ui-roundedbox
+      background transparent !important
+      box-shadow none !important
+
+    #footer .ui-roundedbox-corner
+      display block
+      position static !important
+      margin 0 !important
+      padding 0 !important
+      background none !important
+
+    #footer .ui-roundedbox-content
+      position static !important
+      left auto !important
+      top auto !important
+      width auto !important
+      margin 0 !important
+      padding 8px 0 !important
+      background transparent !important
+      color var(--ff-footer-text) !important
+      font-size 13px
+      line-height 1.8
+
+    #footer p
+      margin 0 0 4px !important
+      color var(--ff-footer-text) !important
+      line-height 1.8
+
+    #footer a
+      margin-left 2px
+      color var(--ff-footer-link) !important
+      text-decoration none
+
+    #footer a:hover
+      color var(--ff-accent) !important
+      text-decoration underline !important
+
+    #footer .police-info
+      opacity 0.72
+
+    /* ---- 发消息输入框（新版 #phupdate + 旧版 #update） ------------------- */
+
+    #phupdate,
+    #update
+      width 100% !important
+      max-width 100% !important
+      margin 0 0 18px !important
+      box-sizing border-box
+
+    #phupdate form,
+    #update form
+      position relative
+      width 100%
+
+    #phupdate h2
+      margin 0 0 10px !important
+      color var(--ff-heading) !important
+      font-size 15px !important
+      font-weight 600 !important
+
+    #phupdate .textarea-wrapper,
+    #update .textarea-wrapper
+      width 100% !important
+      margin 0 0 8px !important
+      padding 0 !important
+      border 0 !important
+      border-radius 0 !important
+      background transparent !important
+      box-sizing border-box
+
+    #phupdate .textarea-wrapper-active,
+    #update .textarea-wrapper-active
+      border 0 !important
+
+    #phupdate textarea,
+    #update textarea
+      display block
+      width 100% !important
+      max-width 100% !important
+      height auto !important
+      min-height 78px
+      box-sizing border-box
+      margin 0 !important
+      padding 13px 15px !important
+      border 1px solid var(--ff-border-3) !important
+      border-radius 12px !important
+      background var(--ff-field) !important
+      color var(--ff-text) !important
+      font-size 15px !important
+      line-height 1.65 !important
+      resize vertical
+      box-shadow none !important
+      transition border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease
+
+    #phupdate textarea::placeholder,
+    #update textarea::placeholder
+      color var(--ff-input-placeholder)
+
+    #phupdate textarea:focus,
+    #update textarea:focus
+      outline none !important
+      border-color var(--ff-focus-border) !important
+      background var(--ff-field-solid) !important
+      box-shadow 0 0 0 3px var(--ff-focus-ring) !important
+
+    #phupdate .act,
+    #update .act
+      padding 10px 2px 0 !important
+      overflow visible !important
+      line-height 38px !important
+
+    #phupdate .act::after,
+    #update .act::after
+      content ""
+      display block
+      clear both
+
+    #phupdate .act .actpost,
+    #update .act .actpost
+      float right !important
+      display flex !important
+      align-items center !important
+      justify-content flex-end !important
+      width auto !important
+      min-height 38px
+      text-align right !important
+
+    #phupdate .act .lastmsg,
+    #update .act .lastmsg
+      margin-right 190px !important
+      color var(--ff-muted) !important
+      font-size 13px
+      line-height 38px !important
+
+    #phupdate .act .lastmsg p,
+    #update .act .lastmsg p
+      line-height 1.5 !important
+
+    #phupdate .act .lastmsg a,
+    #update .act .lastmsg a
+      color var(--ff-muted) !important
+
+    #phupdate .upload-button-wrapper,
+    #phupdate .location-button-wrapper
+      float left
+      display inline-flex
+      align-items center
+      justify-content center
+      height 38px
+      margin-right 6px
+      padding 0 7px
+      border-radius 10px
+      transition background-color 0.15s ease
+
+    #phupdate .upload-button-wrapper:hover,
+    #phupdate .location-button-wrapper:hover
+      background var(--ff-accent-soft-3)
+
+    #phupdate .upload-button-wrapper.sl-file,
+    #phupdate .location-button-wrapper.sl-location
+      padding 0 7px
+
+    #phupdate #sf-counter
+      display inline-block !important
+      margin 0 12px 0 0 !important
+      color var(--ff-muted) !important
+      font-size 13px !important
+      font-weight 500 !important
+      line-height 38px !important
+      vertical-align middle
+
+    #phupdate .tip
+      right 132px !important
+      bottom 7px !important
+      top auto !important
+      margin 0 !important
+      color var(--ff-muted) !important
+      line-height 38px !important
+
+    #phupdate .tip .counter
+      color var(--ff-text) !important
+      font-family inherit !important
+      font-size 18px !important
+      font-weight 600 !important
+      line-height 38px !important
+
+    #phupdate .caution,
+    #phupdate .caution .counter
+      color var(--ff-danger) !important
+
+    #phupdate .formbutton,
+    #update .formbutton
+      float none !important
+      width 104px !important
+      height 38px !important
+      margin 0 !important
+      padding 0 !important
+      border 0 !important
+      border-radius 10px !important
+      background var(--ff-btn-to) linear-gradient(180deg, var(--ff-btn-from), var(--ff-btn-to)) !important
+      color #fff !important
+      font-size 15px !important
+      font-weight 600 !important
+      letter-spacing 0 !important
+      line-height 38px !important
+      text-indent 0 !important
+      cursor pointer
+      box-shadow var(--ff-shadow-btn)
+      transition filter 0.15s ease, transform 0.1s ease
+
+    #phupdate .formbutton:hover,
+    #update .formbutton:hover
+      color #fff !important
+      filter brightness(1.07)
+
+    #phupdate .formbutton:active,
+    #update .formbutton:active
+      transform translateY(1px)
+
+    #phupdate .formbutton.forbidden,
+    #phupdate .formbutton.forbidden:hover,
+    #update .formbutton.forbidden,
+    #update .formbutton.forbidden:hover
+      color rgba(255, 255, 255, 0.7) !important
+      filter grayscale(0.4) brightness(0.9)
+      cursor default
+
+    /* ---- 时间线标题与提示 ------------------------------------------------ */
+
+    #timeline-head
+      margin 8px 0 10px !important
+      color var(--ff-heading) !important
+      font-size 16px !important
+
+    #timeline-notification
+      margin 0 0 14px !important
+      border-radius 12px
+      overflow hidden
+
+    #timeline-notification a
+      padding 10px 14px !important
+      background var(--ff-notice-bg) !important
+      border 1px solid var(--ff-notice-border) !important
+      border-radius 12px
+      color var(--ff-notice-text) !important
+      font-size 14px
+      text-align center
+
+    #timeline-notification a:hover
+      background var(--ff-notice-bg-h) !important
+      color var(--ff-notice-text-h) !important
+      text-decoration none !important
+
+    /* ---- 时间线 ---------------------------------------------------------- */
+
+    #stream
+      margin-top 4px
+
+    #stream h3
+      padding 2px 0 12px !important
+      border-bottom 1px solid var(--ff-line-2) !important
+      color var(--ff-heading-2) !important
+      font-size 15px !important
+      font-weight 600
+
+    #stream > ol
+      margin 0
+      padding 0
+      list-style none
+      border-top 0 !important
+
+    #stream > ol.wa > li
+      width auto !important
+      min-height 84px
+      box-sizing border-box
+      padding 18px 18px 16px 80px !important
+      border-bottom 1px solid var(--ff-line) !important
+      background transparent
+      font-size 15px !important
+      line-height 1.75
+      overflow visible !important
+      transition background-color 0.18s ease
+
+    #stream > ol:not(.wa) > li
+      width auto !important
+      min-height 60px
+      box-sizing border-box
+      padding 18px 18px 16px 20px !important
+      border-bottom 1px solid var(--ff-line) !important
+      background transparent
+      font-size 15px !important
+      line-height 1.75
+      overflow visible !important
+      transition background-color 0.18s ease
+
+    #stream > ol > li:hover
+      background-color var(--ff-row-hover) !important
+
+    #stream > ol.wa > li > .avatar
+      position absolute !important
+      left 18px !important
+      top 18px !important
+      display block
+      float none !important
+      width 48px !important
+      height 48px !important
+      margin 0 !important
+      border-radius 50%
+      overflow hidden
+      background-color var(--ff-avatar-bg)
+      background-position center
+      background-repeat no-repeat
+      background-size cover
+      box-shadow var(--ff-shadow-avatar)
+
+    #stream > ol.wa > li > .avatar img
+      display block !important
+      width 100% !important
+      height 100% !important
+      object-fit cover
+      border-radius 50%
+
+    #stream.message > ol > li > a.author
+      float none !important
+      display inline-block
+      margin 0 0 2px !important
+      color var(--ff-strong) !important
+      font-size 15px
+      font-weight 700
+      line-height 1.6
+      text-decoration none !important
+
+    #stream.message > ol > li > a.author:hover
+      background transparent !important
+      color var(--ff-accent) !important
+      text-decoration underline !important
+
+    #stream > ol > li > .content
+      display block
+      margin-top 2px
+      color var(--ff-text-body)
+      line-height 1.75
+      white-space pre-line
+      word-break break-word
+      overflow-wrap anywhere
+      text-overflow clip
+
+    #stream > ol > li .content a:not(.photo):not(.zoom)
+      color var(--ff-accent)
+      text-decoration none
+      border-bottom 1px solid var(--ff-accent-line)
+
+    #stream > ol > li .content a:not(.photo):not(.zoom):hover
+      background transparent !important
+      color var(--ff-accent-strong) !important
+      border-bottom-color var(--ff-accent-strong)
+
+    #stream > ol > li .content a.photo
+      float right
+      margin 2px 0 4px 10px
+      border 0 !important
+
+    #stream > ol > li .content a.photo img
+      display block
+      width auto !important
+      height auto !important
+      max-width 140px !important
+      max-height 140px
+      padding 0 !important
+      border 0 !important
+      border-radius 10px !important
+      box-shadow var(--ff-shadow-thumb)
+
+    #stream > ol > li .content a.zoom
+      display inline-block
+      max-width 100%
+      border 0 !important
+
+    #stream > ol > li .content a.zoom img
+      max-width 100% !important
+      height auto !important
+      border-radius 10px
+
+    #stream > ol > li > .stamp
+      display flex !important
+      flex-wrap wrap
+      align-items center
+      gap 2px 10px
+      clear both
+      min-height 26px
+      margin-top 8px
+      padding-right 174px
+      color var(--ff-faint) !important
+      font-size 12.5px !important
+      line-height 1.6
+
+    #stream > ol > li > .stamp a
+      border 0 !important
+      background transparent !important
+      color var(--ff-faint) !important
+      text-decoration none !important
+
+    #stream > ol > li > .stamp a:hover
+      color var(--ff-accent) !important
+
+    #stream > ol > li > .stamp .method
+      margin-left 0 !important
+      color var(--ff-faint-2) !important
+
+    #stream > ol > li > .stamp .reply a
+      display inline-block
+      padding 1px 9px
+      border-radius 999px
+      background var(--ff-accent-tint) !important
+      color var(--ff-link-soft) !important
+      font-size 12px
+      line-height 1.7
+
+    #stream > ol > li > .stamp .reply a:hover
+      background var(--ff-accent-tint-2) !important
+      color var(--ff-accent) !important
+
+    /* 操作按钮放到底部右侧，与同一行左侧的「时间 / 来源 / 回复」平行：
+       li 底部内边距 16px，.op 高 26px，.stamp 也设 min-height 26px 并垂直居中 */
+    #stream > ol > li > .op
+      position absolute !important
+      top auto !important
+      bottom 16px !important
+      right 18px !important
+      z-index 2
+      display flex !important
+      align-items center
+      gap 2px
+      opacity 0.55
+      transition opacity 0.18s ease
+
+    #stream > ol > li:hover > .op,
+    #stream > ol > li.light > .op
+      opacity 1
+
+    #stream > ol > li > .op .star
+      display none !important
+
+    #stream > ol > li > .op a
+      display inline-flex !important
+      align-items center
+      justify-content center
+      width auto !important
+      height 26px !important
+      min-width 26px
+      margin 0 !important
+      padding 0 8px !important
+      border-radius 8px
+      overflow visible !important
+      visibility visible !important
+      background transparent !important
+      background-image none !important
+      color transparent !important
+      font-size 0 !important
+      line-height 1 !important
+      letter-spacing 0 !important
+      text-indent 0 !important
+      text-decoration none !important
+      transition background-color 0.15s ease
+
+    #stream > ol > li > .op a::after
+      content ""
+      color var(--ff-muted)
+      font-size 12.5px
+      font-weight 500
+      line-height 1
+      text-indent 0 !important
+
+    #stream > ol > li > .op a.reply::after
+      content "回复"
+
+    #stream > ol > li > .op a.repost::after
+      content "转发"
+
+    #stream > ol > li > .op a.share::after
+      content "收藏"
+
+    #stream > ol > li > .op a.faved::after
+      content "已收藏"
+      color var(--ff-fav)
+
+    #stream > ol > li > .op a.delete::after
+      content "删除"
+
+    #stream > ol > li > .op a:hover
+      background-color var(--ff-accent-soft) !important
+
+    #stream > ol > li > .op a:hover::after
+      color var(--ff-accent)
+
+    #stream > ol > li > .op a.delete:hover
+      background-color var(--ff-danger-bg) !important
+
+    #stream > ol > li > .op a.delete:hover::after
+      color var(--ff-danger)
+
+    /* ---- 加载更多 / 分页按钮 --------------------------------------------- */
+
+    /* 注意：不要给 .pagination 的 display 加 !important——
+       饭否加载完最后一页时用内联 style.display="none" 把它藏起来，!important 会让它藏不掉 */
+    .pagination
+      display flex
+      align-items stretch
+      gap 10px
+      clear both
+      margin-top 20px !important
+
+    .pagination .more,
+    .pagination .no-more
+      float none !important
+      flex 1 1 auto
+      display flex
+      align-items center
+      justify-content center
+      width auto !important
+      height auto !important
+      min-height 44px
+      box-sizing border-box
+      margin 0 !important
+      padding 12px 18px !important
+      border 1px solid var(--ff-border) !important
+      border-radius 12px !important
+      background var(--ff-surface) !important
+      background-image none !important
+      color var(--ff-pill-text) !important
+      font-size 14px !important
+      font-weight 600
+      line-height 1.4 !important
+      text-align center
+      text-decoration none !important
+      cursor pointer
+      box-shadow none
+      transition background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease
+
+    .pagination .more:hover
+      background var(--ff-surface-h) !important
+      border-color var(--ff-border-h) !important
+      color var(--ff-accent) !important
+
+    .pagination .more:active
+      background var(--ff-surface-a) !important
+      color var(--ff-accent-strong) !important
+
+    .pagination .more.loading,
+    .pagination .more.loading:hover
+      background var(--ff-surface) url("https://static2.fanfou.com/img/ajax.gif") no-repeat 50% 50% !important
+      color transparent !important
+      cursor progress
+
+    .pagination .more-right
+      flex 0 0 auto
+      padding 12px 22px !important
+
+    .pagination .no-more
+      border-color transparent !important
+      background transparent !important
+      color var(--ff-faint) !important
+      font-weight 400
+
+    /* 普通分页（相册、资料页等 .paginator） */
+    .paginator
+      display flex !important
+      flex-wrap wrap
+      align-items center
+      justify-content flex-end
+      gap 6px
+      margin 18px 0 4px !important
+      padding 0 !important
+      list-style none !important
+      white-space normal !important
+
+    .paginator li
+      display block !important
+      margin 0 !important
+      font-size 14px
+      line-height 1 !important
+
+    .paginator li a,
+    .paginator li.current
+      display inline-flex !important
+      align-items center
+      justify-content center
+      min-width 36px
+      height 36px
+      padding 0 12px !important
+      box-sizing border-box
+      border 1px solid var(--ff-border) !important
+      border-radius 10px !important
+      background var(--ff-card) !important
+      color var(--ff-pill-text) !important
+      font-size 14px !important
+      font-weight 500
+      line-height 1 !important
+      text-decoration none !important
+      transition background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease
+
+    .paginator li a:hover
+      background var(--ff-surface-h) !important
+      border-color var(--ff-border-h) !important
+      color var(--ff-accent) !important
+      text-decoration none !important
+
+    .paginator li.current
+      border-color var(--ff-btn-to) !important
+      background var(--ff-btn-to) !important
+      color #fff !important
+      font-weight 700
+      box-shadow var(--ff-shadow-btn)
+
+    .paginator li a.nolink,
+    .paginator li a.nolink:hover
+      border-color var(--ff-border) !important
+      background transparent !important
+      color var(--ff-faint-2) !important
+      cursor default
+
+    /* ---- 资料页、标签页等小部件 ------------------------------------------ */
+
+    #info #avatar img
+      border-radius 18px
+      object-fit cover
+
+    #avatar a
+      display inline-block
+      overflow hidden
+      border-radius 18px
+
+    #user_top a
+      display inline-block
+      overflow hidden
+      border-radius 50%
+
+    .tabs
+      border-bottom 1px solid var(--ff-tab-line) !important
+      margin-bottom 12px !important
+
+    .tabs ul
+      margin-bottom -1px !important
+
+    .tabs li a
+      height auto !important
+      padding 6px 14px !important
+      border 1px solid transparent !important
+      border-radius 10px 10px 0 0 !important
+      background var(--ff-tab-bg) !important
+      color var(--ff-tab-text) !important
+      line-height 1.6 !important
+
+    .tabs li a:hover
+      background var(--ff-card) !important
+      color var(--ff-accent) !important
+
+    .tabs li.current a
+      margin-top 0 !important
+      padding 7px 15px 8px !important
+      border-color var(--ff-tab-line) !important
+      border-bottom-color var(--ff-card) !important
+      background var(--ff-card) !important
+      color var(--ff-accent) !important
+
+    /* ---- 图片灯箱（大图查看，#ZoomBox 由饭否脚本直接插在 body 下） -------- */
+
+    #imgbg
+      z-index 900 !important
+      background-color var(--ff-overlay) !important
+      opacity 1 !important
+      -webkit-backdrop-filter blur(6px)
+      backdrop-filter blur(6px)
+
+    #ZoomBox
+      z-index 1000 !important
+      background-color transparent !important
+      box-shadow none !important
+
+    #ZoomImage
+      border-radius 14px !important
+      box-shadow 0 24px 70px rgba(0, 0, 0, 0.55) !important
+
+    #ZoomCapDiv
+      z-index 1001 !important
+
+    #ZoomSpin
+      z-index 1010 !important
+
+    #ZoomToAlbum
+      right -26px !important
+      top 10px !important
+
+    #ZoomToAlbum a
+      border-radius 0 10px 10px 0
+
+    #ZoomClose
+      right -12px !important
+      top -12px !important
+
+    /* ---- 响应式断点（全站） ---------------------------------------------- */
+
+    @media (max-width 1120px)
+      #container
+        padding 0 20px 10px !important
+
+      #columns
+        grid-template-columns minmax(0, 1fr) 280px !important
+        gap 18px
+
+      #main
+        padding 24px 26px 28px !important
+
+      #sidebar
+        padding 20px !important
+
+    @media (max-width 900px)
+      #container
+        padding 0 14px 8px !important
+
+      #header
+        padding 14px 0 10px !important
+
+      #navigation
+        margin-left 0 !important
+        flex 1 1 100%
+
+      #navigation .ui-roundedbox-content
+        border-radius 14px !important
+
+      #columns
+        grid-template-columns minmax(0, 1fr) !important
+        gap 16px
+
+      #sidebar
+        position static !important
+        top auto !important
+        max-height none !important
+        overflow visible !important
+        padding 20px !important
+
+      #main
+        border-radius 16px !important
+
+      #stream > ol.wa > li
+        padding 16px 14px 14px 72px !important
+
+      #stream > ol.wa > li > .avatar
+        left 14px !important
+        top 16px !important
+        width 46px !important
+        height 46px !important
+
+    @media (max-width 640px)
+      #container
+        padding 0 10px 6px !important
+
+      #main
+        padding 18px 16px 22px !important
+        border-radius 14px !important
+
+      #sidebar
+        padding 16px !important
+        border-radius 14px !important
+
+      #phupdate textarea,
+      #update textarea
+        font-size 16px !important
+        min-height 72px
+
+      #phupdate .act .lastmsg,
+      #update .act .lastmsg
+        margin-right 120px !important
+
+      #phupdate .formbutton,
+      #update .formbutton
+        width 88px !important
+
+      .paginator
+        justify-content flex-start
+
+      #stream > ol.wa > li
+        padding 14px 12px 12px 66px !important
+        font-size 14.5px !important
+
+      #stream > ol:not(.wa) > li
+        padding 14px 12px 12px 16px !important
+        font-size 14.5px !important
+
+      #stream > ol.wa > li > .avatar
+        left 12px !important
+        top 14px !important
+        width 42px !important
+        height 42px !important
+
+      #stream > ol > li > .op
+        position static !important
+        justify-content flex-end
+        margin-top 6px
+        opacity 1
+
+      #stream > ol > li > .op a
+        height 28px !important
+        padding 0 9px !important
+        background-color var(--ff-accent-soft-3) !important
+
+      #stream > ol > li > .stamp
+        gap 2px 8px
+        padding-right 0
+
+      #footer .ui-roundedbox-content
+        font-size 12px
+
+/* -------------------------------------------------------------------------- */
+/* 三、相册页（/album/ 及 /album/用户名）：方形网格画廊                        */
+/* -------------------------------------------------------------------------- */
+
+@-moz-document url-prefix("https://fanfou.com/album/"), url-prefix("http://fanfou.com/album/"), url-prefix("https://fanfou.com/album"), url-prefix("http://fanfou.com/album")
+  body:not(.beforelogin)
+    /* 相册页沿用旧版「圆角外壳」模板（ui-roundedbox）：
+       #body.ui-roundedbox > 4 个 .ui-roundedbox-corner + .ui-roundedbox-content
+       > .inner-content.impact。白色底来自 .ui-roundedbox-content 的 #fff 以及
+       四角的 radius.png 贴图；这里整套换成当前主题的卡片，深色下不再露白底。 */
+    #body
+      background transparent !important
+      box-shadow none !important
+
+    #body .ui-roundedbox-corner
+      display block !important
+      position static !important
+      top auto !important
+      left auto !important
+      right auto !important
+      bottom auto !important
+      margin 0 !important
+      padding 0 !important
+      background none !important
+
+    #body .ui-roundedbox-content
+      position static !important
+      left auto !important
+      top auto !important
+      margin 0 !important
+      background var(--ff-card) !important
+      color var(--ff-text) !important
+      border-radius 18px !important
+      box-shadow var(--ff-shadow-card) !important
+
+    #body .inner-content
+      padding 10px 26px 22px !important
+
+    /* 相册页头部：旧模板用 #crumb，新模板用 #albumhead，两套都兼容 */
+    #crumb,
+    #albumhead
+      padding 6px 0 0 70px !important
+      color var(--ff-text) !important
+
+    #crumb h3,
+    #albumhead h3
+      color var(--ff-text) !important
+
+    #crumb h4,
+    #crumb p,
+    #albumhead p
+      color var(--ff-muted) !important
+
+    #crumb a,
+    #albumhead a,
+    .album-note a
+      color var(--ff-accent) !important
+
+    /* 去掉旧版细线，改用网格间距分隔 */
+    #album
+      margin 12px 0 0 !important
+      padding 0 !important
+      border 0 !important
+      background transparent !important
+
+    #album table
+      display grid !important
+      grid-template-columns repeat(auto-fill, minmax(168px, 1fr)) !important
+      gap 14px !important
+      width 100% !important
+      margin 0 !important
+      padding 0 !important
+      border 0 !important
+      border-collapse separate !important
+      border-spacing 0 !important
+
+    #album tbody,
+    #album tr
+      display contents !important
+
+    #album td
+      display block !important
+      width auto !important
+      min-width 0
+      margin 0 !important
+      padding 0 !important
+      overflow visible !important
+      text-align left !important
+      vertical-align top !important
+
+    #album a.photo
+      position relative !important
+      display block !important
+      width 100% !important
+      height auto !important
+      aspect-ratio 1 / 1
+      overflow hidden !important
+      box-sizing border-box
+      border 1px solid var(--ff-border-soft) !important
+      border-radius 14px !important
+      background var(--ff-thumb-bg) !important
+      box-shadow var(--ff-shadow-thumb)
+      transition transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease
+
+    #album a.photo img
+      display block !important
+      width 100% !important
+      height 100% !important
+      max-width none !important
+      max-height none !important
+      margin 0 !important
+      padding 0 !important
+      border 0 !important
+      border-radius 0 !important
+      object-fit cover
+      transition transform 0.35s ease
+
+    #album a.photo:hover
+      transform translateY(-3px)
+      border-color var(--ff-accent-line) !important
+      box-shadow var(--ff-thumb-hover-shadow)
+
+    #album a.photo:hover img
+      transform scale(1.045)
+
+    /* GIF 角标 */
+    #album a.photo.gif::after,
+    #album a.photo.zoom.gif::after
+      right 8px !important
+      bottom 8px !important
+      padding 1px 7px !important
+      border-radius 6px !important
+      background rgba(0, 0, 0, 0.62) !important
+      font-size 11px !important
+      line-height 16px !important
+      opacity 1
+
+    .howto
+      margin 18px 0 0 !important
+      padding 16px 0 0 !important
+      border-top 1px solid var(--ff-border-soft) !important
+      color var(--ff-muted) !important
+      text-align center !important
+
+    .howto .paipai
+      color var(--ff-muted) !important
+      font-size 13px
+
+    .howto .paipai a
+      color var(--ff-accent) !important
+
+    #album .paginator
+      margin 20px 0 6px !important
+
+    @media (max-width 900px)
+      #body .ui-roundedbox-content
+        border-radius 16px !important
+
+      #body .inner-content
+        padding 10px 18px 20px !important
+
+      #album table
+        grid-template-columns repeat(auto-fill, minmax(140px, 1fr)) !important
+        gap 12px !important
+
+    @media (max-width 640px)
+      #body .ui-roundedbox-content
+        border-radius 14px !important
+
+      #body .inner-content
+        padding 8px 14px 18px !important
+
+      #album table
+        grid-template-columns repeat(auto-fill, minmax(108px, 1fr)) !important
+        gap 8px !important
+
+      #album a.photo
+        border-radius 10px !important
